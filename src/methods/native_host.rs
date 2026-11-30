@@ -29,6 +29,8 @@ enum Request {
     url: String,
     #[serde(default)]
     overwrite: bool,
+    #[serde(default)]
+    tags: Vec<String>,
   },
   Version,
 }
@@ -129,7 +131,8 @@ fn dispatch(request: Request) -> Value {
       path,
       url,
       overwrite,
-    } => add(&path, &url, overwrite),
+      tags,
+    } => add(&path, &url, overwrite, &tags),
     Request::Version => {
       json!({ "ok": true, "version": env!("CARGO_PKG_VERSION") })
     }
@@ -148,19 +151,30 @@ fn list() -> Value {
   json!({ "ok": true, "bookmarks": bookmarks })
 }
 
-fn add(relative_path: &str, url: &str, overwrite: bool) -> Value {
+fn add(
+  relative_path: &str,
+  url: &str,
+  overwrite: bool,
+  new_tags: &[String],
+) -> Value {
   let relative_path = relative_path.to_string();
   common::validate_path(&relative_path);
   validate_relative(&relative_path);
   common::validate_url(url);
+  validate_tags(new_tags);
   let toml_file_path = common::get_bookmark_file_path(&relative_path);
   let existing = read_bookmark(&toml_file_path);
   if existing.is_some() && !overwrite {
     return json!({ "ok": false, "code": "exists" });
   }
   let action = if existing.is_some() { "Update" } else { "Add" };
-  // Overwriting keeps the tags of the existing bookmark
-  let tags = existing.map(|(_, tags)| tags).unwrap_or_default();
+  // Overwriting keeps the tags of the existing bookmark and adds the new ones
+  let mut tags = existing.map(|(_, tags)| tags).unwrap_or_default();
+  for tag in new_tags {
+    if !tags.contains(tag) {
+      tags.push(tag.clone());
+    }
+  }
   common::store_bookmark(&toml_file_path, url, &tags);
   common::git_commit(&format!("{} bookmark {}", action, relative_path));
   json!({ "ok": true })
@@ -173,6 +187,16 @@ fn validate_relative(relative_path: &str) {
     .all(|c| matches!(c, Component::Normal(_)));
   if !inside_store || relative_path.ends_with('/') {
     panic!("Invalid path. It must be relative to the bookmark store.");
+  }
+}
+
+// Tags are typed in the browser as space separated words
+fn validate_tags(tags: &[String]) {
+  if tags
+    .iter()
+    .any(|tag| tag.is_empty() || tag.contains(char::is_whitespace))
+  {
+    panic!("Invalid tag. Tags cannot be empty or contain spaces.");
   }
 }
 

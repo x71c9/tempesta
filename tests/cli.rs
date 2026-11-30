@@ -851,12 +851,31 @@ fn tempesta_native_host() {
     r#"{"action":"add","path":"test/tagged","url":"https://other.local","overwrite":true}"#,
   );
   assert_eq!(response, serde_json::json!({ "ok": true }));
+  // add with tags
+  let response = native_request(
+    &env,
+    &host,
+    r#"{"action":"add","path":"test/with-tags","url":"https://test-tags.local","tags":["one","two"]}"#,
+  );
+  assert_eq!(response, serde_json::json!({ "ok": true }));
+  // overwrite adds the new tags to the existing ones
+  let response = native_request(
+    &env,
+    &host,
+    r#"{"action":"add","path":"test/with-tags","url":"https://test-tags.local","overwrite":true,"tags":["two","three"]}"#,
+  );
+  assert_eq!(response, serde_json::json!({ "ok": true }));
   // list, launched the way Chromium and Firefox do
   let expected = serde_json::json!({
     "ok": true,
     "bookmarks": [
       { "path": "test/new", "url": "https://test-new.local", "tags": [] },
       { "path": "test/tagged", "url": "https://other.local", "tags": ["keep-me"] },
+      {
+        "path": "test/with-tags",
+        "url": "https://test-tags.local",
+        "tags": ["one", "two", "three"],
+      },
     ],
   });
   for args in [
@@ -874,6 +893,8 @@ fn tempesta_native_host() {
     r#"{"action":"add","path":"../escape","url":"https://test.local"}"#,
     r#"{"action":"add","path":"with space","url":"https://test.local"}"#,
     r#"{"action":"add","path":"test/bad-url","url":"not-a-url"}"#,
+    r#"{"action":"add","path":"test/bad-tag","url":"https://test.local","tags":["a b"]}"#,
+    r#"{"action":"add","path":"test/bad-tag","url":"https://test.local","tags":[""]}"#,
     r#"{"action":"unknown"}"#,
   ] {
     let response = native_request(&env, &host, json);
