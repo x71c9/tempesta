@@ -17,6 +17,8 @@ optionally tracked with git and synced to a remote. A
 [browser extension](https://github.com/x71c9/tempesta-browser-extension) for Firefox
 and Chromium-based browsers reads and writes the same store.
 
+https://github.com/user-attachments/assets/a68f5fe7-4438-4ec0-bf54-b11a2361c012
+
 ## Contents
 
 - [Bookmark store](#bookmark-store)
