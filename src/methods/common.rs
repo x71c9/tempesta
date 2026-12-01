@@ -164,9 +164,9 @@ fn push_to_origin() {
   if config.remote.is_none() {
     return;
   }
-  if config.pull_before_push.is_some().eq(&true) {
+  if config.pull_before_push == Some(true) {
     info("Pulling most recent changes & pushing changes to remote...");
-    if config.rebase_on_pull.is_some().eq(&true) {
+    if config.rebase_on_pull == Some(true) {
       git_command(&["pull", "--rebase"], "Cannot pull & rebase from remote");
     } else {
       git_command(&["pull", "--ff"], "Cannot pull & fast-forward from remote");
