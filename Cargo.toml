@@ -1,6 +1,6 @@
 [package]
 name = "tempesta"
-version = "0.5.1"
+version = "0.5.2"
 authors = ["x71c9 <mail@x71c9.com>"]
 edition = "2021"
 rust-version = "1.83"
